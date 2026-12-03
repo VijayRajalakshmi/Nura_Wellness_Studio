@@ -297,3 +297,42 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb {
 .nura-bento-card:hover {
   transform: translateY(-4px);
 }
+
+/* Lightweight GPU-only entrance animations (0 KB JS, zero speed impact) */
+@keyframes nuraFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nura-fade-up {
+  animation: nuraFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nura-delay-1 {
+  animation-delay: 80ms;
+}
+
+.nura-delay-2 {
+  animation-delay: 160ms;
+}
+
+.nura-delay-3 {
+  animation-delay: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nura-fade-up,
+  .nura-snow-flake,
+  .nura-marquee,
+  .nura-orbit-slow,
+  .nura-orbit-reverse,
+  .nura-lotus-pulse {
+    animation: none !important;
+  }
+}

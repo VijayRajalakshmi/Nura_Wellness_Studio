@@ -73,7 +73,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
             {/* Left Copy — Clean, Spacious, High-Impact */}
-            <div className="lg:col-span-6">
+            <div className="nura-fade-up lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#DCEAE4] bg-white/90 px-4 py-1.5 text-xs font-semibold text-[#1F3D34] shadow-2xs">
                 <span className="h-2 w-2 rounded-full bg-[#4EA984]" />
                 <span>{doctorConfig.studioName} · Chennai</span>
@@ -132,10 +132,31 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right: Live Interactive 3D Showcase Stage */}
-            <div className="lg:col-span-6">
-              <div className="relative overflow-hidden rounded-[32px] border border-[#DCEAE4] bg-[#161A18] shadow-[0_24px_60px_rgba(31,61,52,0.16)]">
-                <div className="h-[380px] w-full sm:h-[460px]">
+            {/* Right: Live Interactive 3D Showcase Stage (Zero-Overlap Cinema Frame) */}
+            <div className="nura-fade-up nura-delay-2 lg:col-span-6">
+              <div className="overflow-hidden rounded-[32px] border border-[#DCEAE4] bg-[#111C18] shadow-[0_24px_60px_rgba(31,61,52,0.16)]">
+                {/* Clean Integrated Stage Header (No overlap on 3D canvas) */}
+                <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 text-white">
+                  <div>
+                    <div className="text-[11px] font-medium text-[#6BBF9C]">
+                      {activeHeroPose.sanskrit} · {activeHeroPose.focus}
+                    </div>
+                    <div className="text-base font-bold leading-tight">
+                      {activeHeroPose.label}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openPose(activeHeroPose.id)}
+                    className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#B8E0D2] transition hover:bg-[#4EA984] hover:text-white"
+                  >
+                    Full Studio
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Unobstructed 3D Canvas */}
+                <div className="h-[360px] w-full sm:h-[430px]">
                   <SketchfabViewer
                     uid={activeHeroPose.uid}
                     title={activeHeroPose.label}
@@ -143,18 +164,8 @@ export default function HomePage() {
                   />
                 </div>
 
-                {/* Subtle Floating Pose Label */}
-                <div className="pointer-events-none absolute left-5 top-5 z-20 rounded-2xl bg-black/55 px-4 py-2.5 text-white backdrop-blur-md">
-                  <div className="text-[11px] font-medium text-[#B8E0D2]">
-                    {activeHeroPose.sanskrit} · 360° Interactive
-                  </div>
-                  <div className="text-base font-bold leading-tight">
-                    {activeHeroPose.label}
-                  </div>
-                </div>
-
                 {/* Clean Bottom Pose Switcher Pill */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#111C18] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0D1613] px-4 py-3">
                   <div className="flex items-center gap-1.5">
                     {HERO_PREVIEW_POSES.map((p, idx) => (
                       <button
@@ -164,21 +175,16 @@ export default function HomePage() {
                         className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                           idx === heroPoseIdx
                             ? "nura-gradient text-white"
-                            : "bg-white/10 text-[#B8E0D2] hover:bg-white/15 hover:text-white"
+                            : "bg-white/8 text-[#B8E0D2] hover:bg-white/15 hover:text-white"
                         }`}
                       >
                         {p.label}
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => openPose(activeHeroPose.id)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#6BBF9C] transition hover:text-white"
-                  >
-                    Practice in Full Studio
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  <span className="text-[11px] text-[#7DA898]">
+                    Drag 360° · Scroll to Zoom
+                  </span>
                 </div>
               </div>
             </div>
