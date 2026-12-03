@@ -16,6 +16,7 @@ import {
   RotateCw,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Upload,
   Volume2,
@@ -23,11 +24,14 @@ import {
   X,
 } from "lucide-react";
 import {
+  MuscleZone,
+  PoseCategory,
   YOGA_POSES,
   YOGA_ROUTINES,
   YogaPose,
   YogaRoutine,
 } from "@/data/poses";
+import { PAIN_GUIDES, PainId } from "@/data/painGuides";
 import { useSubscription } from "@/context/SubscriptionContext";
 import type { CameraPreset, ModelMode } from "@/components/YogaScene3D";
 import SketchfabViewer from "@/components/SketchfabViewer";
@@ -40,8 +44,7 @@ const YogaScene3D = dynamic(() => import("@/components/YogaScene3D"), {
   loading: () => <NuraLoader label="Preparing your 3D Yoga Studio..." />,
 });
 
-const CATEGORIES = [
-  "All",
+const CATEGORIES: PoseCategory[] = [
   "Standing",
   "Seated",
   "Backbend",
@@ -52,7 +55,17 @@ const CATEGORIES = [
   "Restorative",
   "Inversion",
   "Pranayama",
-] as const;
+];
+
+const MUSCLE_ZONES: MuscleZone[] = [
+  "spine",
+  "core",
+  "legs",
+  "hips",
+  "shoulders",
+];
+
+type FilterGroup = "tier" | "category" | "pain" | "muscle";
 
 export default function StudioPage() {
   const {
@@ -68,10 +81,17 @@ export default function StudioPage() {
   } = useSubscription();
 
   const [selectedPoseId, setSelectedPoseId] = useState<string>("bhujangasana");
-  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [selectedCategories, setSelectedCategories] = useState<PoseCategory[]>(
+    []
+  );
+  const [selectedPains, setSelectedPains] = useState<PainId[]>([]);
+  const [selectedMuscles, setSelectedMuscles] = useState<MuscleZone[]>([]);
   const [scopeFilter, setScopeFilter] = useState<
     "all" | "essential50" | "freeEasy"
   >("all");
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState<boolean>(false);
+  const [activeFilterGroup, setActiveFilterGroup] =
+    useState<FilterGroup>("tier");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [inspectorTab, setInspectorTab] = useState<
     "poses" | "guide" | "routine"
@@ -123,13 +143,48 @@ export default function StudioPage() {
     []
   );
 
+  const activeFilterCount =
+    (scopeFilter !== "all" ? 1 : 0) +
+    selectedCategories.length +
+    selectedPains.length +
+    selectedMuscles.length;
+
+  const toggleItem = <T,>(list: T[], setList: (next: T[]) => void, item: T) => {
+    setList(
+      list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
+    );
+  };
+
+  const clearAllFilters = () => {
+    setScopeFilter("all");
+    setSelectedCategories([]);
+    setSelectedPains([]);
+    setSelectedMuscles([]);
+  };
+
   const filteredPoses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return YOGA_POSES.filter((p) => {
       if (scopeFilter === "essential50" && !p.isEssential50) return false;
       if (scopeFilter === "freeEasy" && p.tier !== "free") return false;
-      if (activeCategory !== "All" && p.category !== activeCategory)
+      if (
+        selectedCategories.length > 0 &&
+        !selectedCategories.includes(p.category)
+      ) {
         return false;
+      }
+      if (
+        selectedPains.length > 0 &&
+        !selectedPains.some((pain) => p.painTargets.includes(pain))
+      ) {
+        return false;
+      }
+      if (
+        selectedMuscles.length > 0 &&
+        !selectedMuscles.some((m) => p.targetMuscles.includes(m))
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -139,7 +194,13 @@ export default function StudioPage() {
         p.shortDescription.toLowerCase().includes(q)
       );
     });
-  }, [activeCategory, scopeFilter, searchQuery]);
+  }, [
+    scopeFilter,
+    selectedCategories,
+    selectedPains,
+    selectedMuscles,
+    searchQuery,
+  ]);
 
   const handleToggleVoiceGuide = () => {
     if (speakingPose) {
@@ -482,78 +543,116 @@ export default function StudioPage() {
             ))}
           </div>
 
-          {/* TAB 1: POSE LIBRARY */}
+          {/* TAB 1: POSE LIBRARY WITH FLIPKART-STYLE FILTER DRAWER */}
           {inspectorTab === "poses" && (
             <div className="mt-5 flex flex-1 flex-col">
-              {/* Sleek Pill Search */}
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A5F58]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search pose, Sanskrit, or pain..."
-                  className="w-full rounded-full border border-[#DCEAE4] bg-white py-2.5 pl-11 pr-4 text-sm text-[#1F3D34] placeholder:text-[#7E968E] focus:border-[#6BBF9C] focus:outline-none"
-                />
-              </div>
+              {/* Clean Search + Flipkart-style Filter Button */}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4A5F58]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search pose, Sanskrit, or pain..."
+                    className="w-full rounded-full border border-[#DCEAE4] bg-white py-2.5 pl-10 pr-4 text-xs text-[#1F3D34] placeholder:text-[#7E968E] focus:border-[#6BBF9C] focus:outline-none sm:text-sm"
+                  />
+                </div>
 
-              {/* Clean Scope Pills */}
-              <div className="mt-3 grid grid-cols-3 gap-2">
                 <button
                   type="button"
-                  onClick={() => setScopeFilter("all")}
-                  className={`rounded-full py-2 text-xs font-semibold transition ${
-                    scopeFilter === "all"
-                      ? "bg-[#1F3D34] text-white"
-                      : "border border-[#DCEAE4] bg-white text-[#4A5F58]"
+                  onClick={() => setFilterDrawerOpen(true)}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-semibold transition ${
+                    activeFilterCount > 0
+                      ? "nura-gradient border-transparent text-white shadow-xs"
+                      : "border-[#DCEAE4] bg-white text-[#1F3D34] hover:border-[#6BBF9C]"
                   }`}
                 >
-                  All ({YOGA_POSES.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setScopeFilter("essential50")}
-                  className={`rounded-full py-2 text-xs font-semibold transition ${
-                    scopeFilter === "essential50"
-                      ? "bg-[#1F3D34] text-white"
-                      : "border border-[#DCEAE4] bg-white text-[#4A5F58]"
-                  }`}
-                >
-                  Top 50
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setScopeFilter("freeEasy")}
-                  className={`rounded-full py-2 text-xs font-semibold transition ${
-                    scopeFilter === "freeEasy"
-                      ? "nura-gradient text-white"
-                      : "border border-[#DCEAE4] bg-white text-[#2C4A3F]"
-                  }`}
-                >
-                  Free ({freeEasyCount})
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 && (
+                    <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white/25 px-1 text-[10px] font-bold">
+                      {activeFilterCount}
+                    </span>
+                  )}
                 </button>
               </div>
 
-              {/* Single-Row Smooth Horizontal Category Strip (No messy wrapping!) */}
-              <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1">
-                {CATEGORIES.map((cat) => (
+              {/* Applied Filter Chips (only visible when filters are active) */}
+              {activeFilterCount > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {scopeFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setScopeFilter("all")}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#E8F4EF] px-2.5 py-1 text-[11px] font-semibold text-[#1F3D34]"
+                    >
+                      {scopeFilter === "essential50"
+                        ? "Top 50 Essential"
+                        : "Free Easy"}
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {selectedCategories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() =>
+                        toggleItem(selectedCategories, setSelectedCategories, cat)
+                      }
+                      className="inline-flex items-center gap-1 rounded-full bg-[#E8F4EF] px-2.5 py-1 text-[11px] font-semibold text-[#1F3D34]"
+                    >
+                      {cat}
+                      <X className="h-3 w-3" />
+                    </button>
+                  ))}
+                  {selectedPains.map((pid) => {
+                    const label =
+                      PAIN_GUIDES.find((g) => g.id === pid)?.shortLabel ?? pid;
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        onClick={() =>
+                          toggleItem(selectedPains, setSelectedPains, pid)
+                        }
+                        className="inline-flex items-center gap-1 rounded-full bg-[#E8F4EF] px-2.5 py-1 text-[11px] font-semibold text-[#1F3D34]"
+                      >
+                        {label}
+                        <X className="h-3 w-3" />
+                      </button>
+                    );
+                  })}
+                  {selectedMuscles.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() =>
+                        toggleItem(selectedMuscles, setSelectedMuscles, m)
+                      }
+                      className="inline-flex items-center gap-1 rounded-full bg-[#E8F4EF] px-2.5 py-1 text-[11px] font-semibold capitalize text-[#1F3D34]"
+                    >
+                      {m}
+                      <X className="h-3 w-3" />
+                    </button>
+                  ))}
                   <button
-                    key={cat}
                     type="button"
-                    onClick={() => setActiveCategory(cat)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                      activeCategory === cat
-                        ? "nura-gradient text-white"
-                        : "bg-white text-[#4A5F58] hover:bg-[#E8F4EF]"
-                    }`}
+                    onClick={clearAllFilters}
+                    className="ml-1 text-[11px] font-semibold text-[#4EA984] hover:underline"
                   >
-                    {cat}
+                    Clear All
                   </button>
-                ))}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-between text-xs text-[#4A5F58]">
+                <span>Showing {filteredPoses.length} postures</span>
+                <span>{freeEasyCount} Easy Free</span>
               </div>
 
               {/* Spacious Pose List */}
-              <div className="mt-3 max-h-[410px] space-y-2.5 overflow-y-auto pr-1">
+              <div className="mt-2.5 max-h-[450px] space-y-2.5 overflow-y-auto pr-1">
                 {filteredPoses.map((pose) => {
                   const unlocked = hasAccess(pose.tier);
                   const isSelected = pose.id === selectedPose.id;
@@ -761,6 +860,253 @@ export default function StudioPage() {
           )}
         </div>
       </div>
+      {/* ===================================================================
+          FLIPKART-STYLE SPLIT-PANE FILTER DRAWER
+          =================================================================== */}
+      {filterDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F3D34]/55 backdrop-blur-xs sm:items-center sm:p-4">
+          <div className="flex h-[82vh] max-h-[600px] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-[#DCEAE4] bg-white shadow-2xl sm:rounded-3xl">
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between border-b border-[#DCEAE4] px-5 py-4">
+              <div>
+                <h3 className="text-base font-bold text-[#1F3D34]">
+                  Filter Yoga Postures
+                </h3>
+                <p className="text-[11px] text-[#4A5F58]">
+                  {filteredPoses.length} matching poses
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-xs font-semibold text-[#4EA984] hover:underline"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setFilterDrawerOpen(false)}
+                  aria-label="Close filters"
+                  className="rounded-full p-1.5 text-[#4A5F58] hover:bg-[#E8F4EF] hover:text-[#1F3D34]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Split-Pane Body (Left: Groups, Right: Checkboxes) */}
+            <div className="flex flex-1 overflow-hidden">
+              {/* Left Filter Categories */}
+              <div className="w-36 shrink-0 border-r border-[#DCEAE4] bg-[#F4FAF7] sm:w-44">
+                {(
+                  [
+                    ["tier", "Access & Tier", scopeFilter !== "all" ? 1 : 0],
+                    ["category", "Category", selectedCategories.length],
+                    ["pain", "Pain & Relief", selectedPains.length],
+                    ["muscle", "Muscles", selectedMuscles.length],
+                  ] as [FilterGroup, string, number][]
+                ).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveFilterGroup(key)}
+                    className={`flex w-full items-center justify-between border-l-4 px-4 py-3.5 text-left text-xs font-semibold transition ${
+                      activeFilterGroup === key
+                        ? "border-[#4EA984] bg-white text-[#1F3D34]"
+                        : "border-transparent text-[#4A5F58] hover:bg-white/50"
+                    }`}
+                  >
+                    <span>{label}</span>
+                    {count > 0 && (
+                      <span className="rounded-full bg-[#E8F4EF] px-1.5 py-0.5 text-[10px] font-bold text-[#1F3D34]">
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* Right Filter Options */}
+              <div className="flex-1 overflow-y-auto p-4">
+                {activeFilterGroup === "tier" && (
+                  <div className="space-y-2.5">
+                    {[
+                      {
+                        id: "all",
+                        label: `All Postures (${YOGA_POSES.length})`,
+                        sub: "Complete Yoga & Naturopathy library",
+                      },
+                      {
+                        id: "essential50",
+                        label: "Top 50 Essential",
+                        sub: "Most important core daily & therapeutic poses",
+                      },
+                      {
+                        id: "freeEasy",
+                        label: `Easy Free Only (${freeEasyCount})`,
+                        sub: "Beginner-friendly basic yogas included free",
+                      },
+                    ].map((opt) => (
+                      <label
+                        key={opt.id}
+                        className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
+                          scopeFilter === opt.id
+                            ? "border-[#4EA984] bg-[#F4FAF7]"
+                            : "border-[#DCEAE4] hover:border-[#6BBF9C]"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="scopeFilter"
+                          checked={scopeFilter === opt.id}
+                          onChange={() =>
+                            setScopeFilter(
+                              opt.id as "all" | "essential50" | "freeEasy"
+                            )
+                          }
+                          className="mt-0.5 accent-[#4EA984]"
+                        />
+                        <div>
+                          <div className="text-xs font-semibold text-[#1F3D34]">
+                            {opt.label}
+                          </div>
+                          <div className="text-[11px] text-[#4A5F58]">
+                            {opt.sub}
+                          </div>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                )}
+
+                {activeFilterGroup === "category" && (
+                  <div className="space-y-2">
+                    {CATEGORIES.map((cat) => {
+                      const checked = selectedCategories.includes(cat);
+                      return (
+                        <label
+                          key={cat}
+                          className="flex cursor-pointer items-center justify-between rounded-xl border border-[#DCEAE4] px-3.5 py-2.5 text-xs font-medium text-[#1F3D34] hover:border-[#6BBF9C]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                toggleItem(
+                                  selectedCategories,
+                                  setSelectedCategories,
+                                  cat
+                                )
+                              }
+                              className="h-4 w-4 accent-[#4EA984]"
+                            />
+                            {cat}
+                          </span>
+                          <span className="text-[11px] text-[#4A5F58]">
+                            {YOGA_POSES.filter((p) => p.category === cat).length}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {activeFilterGroup === "pain" && (
+                  <div className="space-y-2">
+                    {PAIN_GUIDES.map((g) => {
+                      const checked = selectedPains.includes(g.id);
+                      return (
+                        <label
+                          key={g.id}
+                          className="flex cursor-pointer items-center justify-between rounded-xl border border-[#DCEAE4] px-3.5 py-2.5 text-xs font-medium text-[#1F3D34] hover:border-[#6BBF9C]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                toggleItem(selectedPains, setSelectedPains, g.id)
+                              }
+                              className="h-4 w-4 accent-[#4EA984]"
+                            />
+                            {g.shortLabel}
+                          </span>
+                          <span className="text-[11px] text-[#4A5F58]">
+                            {
+                              YOGA_POSES.filter((p) =>
+                                p.painTargets.includes(g.id)
+                              ).length
+                            }
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {activeFilterGroup === "muscle" && (
+                  <div className="space-y-2">
+                    {MUSCLE_ZONES.map((m) => {
+                      const checked = selectedMuscles.includes(m);
+                      return (
+                        <label
+                          key={m}
+                          className="flex cursor-pointer items-center justify-between rounded-xl border border-[#DCEAE4] px-3.5 py-2.5 text-xs font-medium capitalize text-[#1F3D34] hover:border-[#6BBF9C]"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                toggleItem(
+                                  selectedMuscles,
+                                  setSelectedMuscles,
+                                  m
+                                )
+                              }
+                              className="h-4 w-4 accent-[#4EA984]"
+                            />
+                            {m}
+                          </span>
+                          <span className="text-[11px] text-[#4A5F58]">
+                            {
+                              YOGA_POSES.filter((p) =>
+                                p.targetMuscles.includes(m)
+                              ).length
+                            }
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Sticky Bottom Apply Bar */}
+            <div className="flex items-center justify-between gap-3 border-t border-[#DCEAE4] bg-[#F7FAF8] px-5 py-3.5">
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="rounded-full border border-[#DCEAE4] bg-white px-5 py-2.5 text-xs font-semibold text-[#4A5F58] hover:text-[#1F3D34]"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterDrawerOpen(false)}
+                className="nura-gradient flex-1 rounded-full py-2.5 text-xs font-semibold text-white shadow-xs"
+              >
+                Apply Filters ({filteredPoses.length} Poses)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
