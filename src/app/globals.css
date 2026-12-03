@@ -2,25 +2,298 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --surface: #f7faf8;
+  --surface-mint: #f4faf7;
+  --mint-soft: #e8f4ef;
+  --foreground: #2e3f3a;
+  --heading: #1f3d34;
+  --sage-dark: #2c4a3f;
+  --muted: #4a5f58;
+  --accent-from: #6bbf9c;
+  --accent-to: #4ea984;
+  --gold: #f8b500;
+  --border: #dceae4;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.font-editorial {
+  font-family: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.nura-gradient {
+  background: linear-gradient(135deg, #6bbf9c, #4ea984);
+}
+
+.nura-gradient:hover {
+  background: linear-gradient(135deg, #5db38f, #3f9974);
+}
+
+.nura-text-gradient {
+  background: linear-gradient(135deg, #1f3d34 0%, #4ea984 60%, #6bbf9c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.nura-glass {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.nura-mobile-bar {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+html[data-theme="dark"] .nura-mobile-bar {
+  background: rgba(11, 24, 19, 0.96);
+}
+
+.nura-mesh-bg {
+  background-color: #f7faf8;
+  background-image: radial-gradient(
+      at 12% 18%,
+      rgba(107, 191, 156, 0.22) 0px,
+      transparent 48%
+    ),
+    radial-gradient(
+      at 88% 12%,
+      rgba(78, 169, 132, 0.16) 0px,
+      transparent 44%
+    ),
+    radial-gradient(
+      at 75% 85%,
+      rgba(248, 181, 0, 0.09) 0px,
+      transparent 42%
+    );
+}
+
+/* ============================================================================
+   NURA WELLNESS STUDIO — DEEP EMERALD DARK MODE
+   ============================================================================ */
+html[data-theme="dark"] body {
+  background-color: #091410;
+  color: #e6f2ed;
+}
+
+html[data-theme="dark"] .nura-mesh-bg {
+  background-color: #091410;
+  background-image: radial-gradient(
+      at 14% 20%,
+      rgba(107, 191, 156, 0.18) 0px,
+      transparent 50%
+    ),
+    radial-gradient(
+      at 86% 12%,
+      rgba(78, 169, 132, 0.14) 0px,
+      transparent 46%
+    ),
+    radial-gradient(
+      at 72% 85%,
+      rgba(248, 181, 0, 0.07) 0px,
+      transparent 40%
+    );
+}
+
+html[data-theme="dark"] .nura-text-gradient {
+  background: linear-gradient(135deg, #b8e0d2 0%, #6bbf9c 55%, #4ea984 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+html[data-theme="dark"] .nura-glass {
+  background: rgba(13, 28, 22, 0.86);
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/92 {
+  background-color: #10211b !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F7FAF8\],
+html[data-theme="dark"] .bg-\[\#F4FAF7\] {
+  background-color: #0c1914 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E8F4EF\] {
+  background-color: #173329 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FFFBF0\],
+html[data-theme="dark"] .bg-\[\#FFF6DA\] {
+  background-color: #292211 !important;
+}
+
+html[data-theme="dark"] .text-\[\#1F3D34\],
+html[data-theme="dark"] .text-\[\#2C4A3F\],
+html[data-theme="dark"] .text-\[\#2E3F3A\] {
+  color: #edf7f2 !important;
+}
+
+html[data-theme="dark"] .text-\[\#4A5F58\],
+html[data-theme="dark"] .text-\[\#355F52\] {
+  color: #9ec0b3 !important;
+}
+
+html[data-theme="dark"] .text-\[\#9C7100\] {
+  color: #f8c94c !important;
+}
+
+html[data-theme="dark"] .border-\[\#DCEAE4\],
+html[data-theme="dark"] .border-\[\#DCEAE4\]\/90,
+html[data-theme="dark"] .border-\[\#E3EBE7\] {
+  border-color: #1e3b30 !important;
+}
+
+/* Always keep GPay QR containers pure white for reliable phone scanning */
+html[data-theme="dark"] .qr-keep-white {
+  background-color: #ffffff !important;
+}
+
+/* Custom Nura mint-sage scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4faf7;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #0c1914;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b8d8cb;
+  border-radius: 9999px;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #234739;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #6bbf9c;
+}
+
+/* ============================================================================
+   CHRISTMAS SNOWFALL & UNIQUE LOTUS LOADER ANIMATIONS
+   ============================================================================ */
+@keyframes nuraSnowFall {
+  0% {
+    transform: translate3d(0, -10px, 0) scale(0.8);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0) scale(1);
+    opacity: 0.75;
+  }
+  90% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-14px, 104vh, 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
+@keyframes nuraOrbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nuraOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nuraLotusPulse {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.nura-snow-flake {
+  animation-name: nuraSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.nura-orbit-slow {
+  animation: nuraOrbitSlow 9s linear infinite;
+}
+
+.nura-orbit-reverse {
+  animation: nuraOrbitReverse 3.2s linear infinite;
+}
+
+.nura-lotus-pulse {
+  animation: nuraLotusPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes nuraMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.nura-marquee {
+  display: flex;
+  width: max-content;
+  animation: nuraMarquee 32s linear infinite;
+}
+
+.nura-marquee:hover {
+  animation-play-state: paused;
+}
+
+.nura-bento-card {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
+}
+
+.nura-bento-card:hover {
+  transform: translateY(-4px);
 }
